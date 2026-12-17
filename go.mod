@@ -16,7 +16,7 @@ replace golift.io/xtractr => go.stplr.dev/xtractr v0.2.3-0.20260308180931-51e9c0
 // replace golift.io/xtractr => ../xtractr
 
 // reduce memory usage for building rpm
-replace github.com/goreleaser/nfpm/v2 => go.stplr.dev/nfpm/v2 v2.45.1-0.20260407060058-10fe27976b4a
+replace github.com/goreleaser/nfpm/v2 => go.stplr.dev/nfpm/v2 3a92613b9900
 
 replace github.com/google/rpmpack => go.stplr.dev/rpmpack v0.0.0-20260225123040-9f1edfecb27d
 
