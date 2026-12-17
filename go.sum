@@ -598,6 +598,8 @@ go.stplr.dev/go-plugin v1.7.1-0.20260502053526-675d2c821742 h1:PpomItjxnC+euHVj1
 go.stplr.dev/go-plugin v1.7.1-0.20260502053526-675d2c821742/go.mod h1:0aQq6lnV+S/fvGhoJ1knqYU2o+ue8mWAkQqJVmJaj/U=
 go.stplr.dev/nfpm/v2 v2.45.1-0.20260407060058-10fe27976b4a h1:L3ByO/8QPSu+5Ldm07qS8G6/yR6syWGbKeyGgcwlyA8=
 go.stplr.dev/nfpm/v2 v2.45.1-0.20260407060058-10fe27976b4a/go.mod h1:Vo+CjH2i83yzvJb4KWoDN5iSfIsjrksZGHaKK6FxJk0=
+go.stplr.dev/rpmpack v0.0.0-20251118154336-50d83e4b303e h1:bHUM2JxpifXoPTVGuQf/XaDrPnnBdVWXu0OulntWbGQ=
+go.stplr.dev/rpmpack v0.0.0-20251118154336-50d83e4b303e/go.mod h1:J4Kede8+51GsEvWLKahp9zBD/Vyw426pjsubcobH9ec=
 go.stplr.dev/rpmpack v0.0.0-20260225123040-9f1edfecb27d h1:6QTjc4eY9qu+QcYD8CIF+rIxIYF/qbOp7wRJFW93kFM=
 go.stplr.dev/rpmpack v0.0.0-20260225123040-9f1edfecb27d/go.mod h1:J4Kede8+51GsEvWLKahp9zBD/Vyw426pjsubcobH9ec=
 go.stplr.dev/xtractr v0.2.3-0.20260308180931-51e9c011c0d1 h1:EJVwQe6tFWDHMdltsICkNdMbWajSZEp1j/HED8e74B0=
