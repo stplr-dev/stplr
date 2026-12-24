@@ -19,6 +19,7 @@
 package buildns
 
 import (
+	"errors"
 	"os/exec"
 	"strings"
 	"testing"
@@ -27,16 +28,39 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestReadPid(t *testing.T) {
-	pid, err := readPid(strings.NewReader("1234\n"))
+func TestReadStatus(t *testing.T) {
+	status, err := readStatus(strings.NewReader("ok 1234\n"))
 	require.NoError(t, err)
-	assert.Equal(t, 1234, pid)
+	assert.Equal(t, 1234, status.pid)
+	assert.False(t, status.degraded)
+	assert.Empty(t, status.reason)
 
-	_, err = readPid(strings.NewReader("oops\n"))
+	status, err = readStatus(strings.NewReader("degraded 42 writing uid_map: operation not permitted\n"))
+	require.NoError(t, err)
+	assert.Equal(t, 42, status.pid)
+	assert.True(t, status.degraded)
+	assert.Equal(t, "writing uid_map: operation not permitted", status.reason)
+
+	_, err = readStatus(strings.NewReader("failed 0 creating user namespace: operation not permitted\n"))
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "creating user namespace: operation not permitted")
+
+	_, err = readStatus(strings.NewReader("oops\n"))
 	require.Error(t, err)
 
-	_, err = readPid(strings.NewReader(""))
+	_, err = readStatus(strings.NewReader("ok oops\n"))
 	require.Error(t, err)
+
+	_, err = readStatus(strings.NewReader(""))
+	require.Error(t, err)
+}
+
+func TestOneLine(t *testing.T) {
+	assert.Equal(t, "a b c", oneLine(errors.New("a\nb\nc")))
+}
+
+func TestSingleMap(t *testing.T) {
+	assert.Equal(t, "0 1000 1\n", singleMap(1000))
 }
 
 func TestPassAndInheritedPath(t *testing.T) {
