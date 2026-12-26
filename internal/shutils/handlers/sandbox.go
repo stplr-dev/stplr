@@ -71,42 +71,54 @@ func (i *SandboxHandlerInstance) Rootfs() string {
 }
 
 func SandboxHandler(out output.Output, killTimeout time.Duration, dirs types.Directories, disableNetwork bool) (*SandboxHandlerInstance, error) {
-	container, cleanup, err := createContainer(out, dirs, disableNetwork, true)
-	if err != nil {
-		return nil, err
-	}
-
-	err = startInitProcess(container)
-	if err != nil && isMountError(err) {
-		cleanup()
-
-		slog.Debug("cannot create isolated /proc, retrying bind mount")
-
-		container, cleanup, err = createContainer(out, dirs, disableNetwork, false)
+	opts := sandboxOptions{isolatedProc: true}
+	for {
+		container, cleanup, err := createContainer(out, dirs, disableNetwork, opts)
 		if err != nil {
 			return nil, err
 		}
-
 		err = startInitProcess(container)
-		if err != nil {
-			cleanup()
+		if err == nil {
+			return &SandboxHandlerInstance{
+				handler:   createHandler(container, killTimeout),
+				container: container,
+				cleanup:   cleanup,
+			}, nil
+		}
+		cleanup()
+
+		switch {
+		case isIDMapError(err):
+			if opts.singleID {
+				return nil, err
+			}
+			// Nested user namespaces can reject even valid subordinate ranges.
+			// A partial map cannot be rewritten, so retry in a fresh namespace.
+			opts.singleID = true
+			slog.Debug("retrying sandbox with a single UID and GID", "error", err)
+			warnOnce(out, gotext.Get("Your subordinate IDs are unavailable in this user namespace, so the build sandbox cannot change file ownership. See https://stplr.dev/docs/guide#build-without-root"))
+		case opts.isolatedProc && isMountError(err):
+			opts.isolatedProc = false
+			slog.Debug("cannot create isolated /proc, retrying bind mount")
+		default:
 			return nil, err
 		}
-	} else if err != nil {
-		cleanup()
-		return nil, err
 	}
-
-	handler := createHandler(container, killTimeout)
-
-	return &SandboxHandlerInstance{
-		handler,
-		container,
-		cleanup,
-	}, nil
 }
 
-func createContainer(out output.Output, dirs types.Directories, disableNetwork, isolatedProc bool) (*libcontainer.Container, func(), error) {
+// runc reports helper failures as nsexec diagnostics without a typed error.
+func isIDMapError(err error) bool {
+	msg := err.Error()
+	return strings.Contains(msg, "failed to use newuid map on ") ||
+		strings.Contains(msg, "failed to use newgid map on ")
+}
+
+type sandboxOptions struct {
+	isolatedProc bool
+	singleID     bool
+}
+
+func createContainer(out output.Output, dirs types.Directories, disableNetwork bool, opts sandboxOptions) (*libcontainer.Container, func(), error) {
 	rootfsDir, containerDir, err := createTempDirs()
 	if err != nil {
 		return nil, nil, err
@@ -117,7 +129,7 @@ func createContainer(out output.Output, dirs types.Directories, disableNetwork, 
 		os.RemoveAll(containerDir)
 	}
 
-	spec, err := buildContainerSpec(out, rootfsDir, dirs, disableNetwork, isolatedProc)
+	spec, err := buildContainerSpec(out, rootfsDir, dirs, disableNetwork, opts)
 	if err != nil {
 		cleanup()
 		return nil, nil, err
@@ -164,7 +176,7 @@ func createTempDirs() (string, string, error) {
 	return rootfsDir, containerDir, nil
 }
 
-func buildContainerSpec(out output.Output, rootfsDir string, dirs types.Directories, disableNetwork, isolatedProc bool) (*specs.Spec, error) {
+func buildContainerSpec(out output.Output, rootfsDir string, dirs types.Directories, disableNetwork bool, opts sandboxOptions) (*specs.Spec, error) {
 	namespaces := buildNamespaces(disableNetwork)
 
 	// When stplr runs as root, the namespace with the mappings is prepared in
@@ -174,7 +186,7 @@ func buildContainerSpec(out output.Output, rootfsDir string, dirs types.Director
 		setNamespacePath(namespaces, specs.UserNamespace, path)
 	} else {
 		var err error
-		uidMappings, gidMappings, err = generateMappings(out)
+		uidMappings, gidMappings, err = generateMappings(out, opts.singleID)
 		if err != nil {
 			return nil, err
 		}
@@ -185,7 +197,7 @@ func buildContainerSpec(out output.Output, rootfsDir string, dirs types.Director
 		return nil, err
 	}
 
-	mounts := buildMounts(homeDir, dirs, isolatedProc)
+	mounts := buildMounts(homeDir, dirs, opts.isolatedProc)
 	mounts = append(mounts, specs.Mount{
 		Destination: "/tmp",
 		Type:        "bind",
@@ -543,7 +555,7 @@ func execEnv(env expand.Environ) []string {
 	return list
 }
 
-func generateMappings(out output.Output) ([]specs.LinuxIDMapping, []specs.LinuxIDMapping, error) {
+func generateMappings(out output.Output, singleID bool) ([]specs.LinuxIDMapping, []specs.LinuxIDMapping, error) {
 	u, err := user.Current()
 	if err != nil {
 		return nil, nil, fmt.Errorf("getting current user: %w", err)
@@ -557,6 +569,11 @@ func generateMappings(out output.Output) ([]specs.LinuxIDMapping, []specs.LinuxI
 	gid, err := strconv.ParseUint(u.Gid, 10, 32)
 	if err != nil {
 		return nil, nil, fmt.Errorf("parsing gid %q: %w", u.Gid, err)
+	}
+
+	if singleID {
+		return toSpecMappings(subid.Mappings(uint32(uid), nil)),
+			toSpecMappings(subid.Mappings(uint32(gid), nil)), nil
 	}
 
 	subUIDs, err := ownedSubIDs(subid.UIDFile, u)

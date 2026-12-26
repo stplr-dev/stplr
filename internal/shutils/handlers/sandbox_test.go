@@ -300,3 +300,21 @@ func TestCheckIDMapHelper(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "neither the setuid bit nor file capabilities")
 }
+
+func TestIDMapError(t *testing.T) {
+	for _, msg := range []string{
+		"nsexec-0[218]: failed to use newuid map on 219",
+		"nsexec-0[218]: failed to use newgid map on 219",
+	} {
+		assert.True(t, isIDMapError(errors.New(msg)))
+	}
+	assert.False(t, isIDMapError(errors.New("mount proc: operation not permitted")))
+	assert.False(t, isIDMapError(errors.New("failed to start init process: EOF")))
+}
+
+func TestSingleIDRetryMappings(t *testing.T) {
+	uids, gids, err := generateMappings(nil, true)
+	require.NoError(t, err)
+	assert.Equal(t, []specs.LinuxIDMapping{{HostID: uint32(os.Getuid()), Size: 1}}, uids)
+	assert.Equal(t, []specs.LinuxIDMapping{{HostID: uint32(os.Getgid()), Size: 1}}, gids)
+}

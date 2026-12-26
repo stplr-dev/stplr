@@ -495,7 +495,7 @@ msgstr "Скачивание источников"
 msgid "Would you like to remove the build dependencies?"
 msgstr "Хотели бы вы удалить зависимости сборки?"
 
-#: internal/buildns/buildns.go:108
+#: internal/buildns/buildns.go:131
 msgid ""
 "The build user has no subordinate ids, so the build sandbox can't change "
 "file ownership. Run as root: stplr setup"
@@ -503,7 +503,7 @@ msgstr ""
 "У пользователя сборки нет подчинённых идентификаторов, поэтому песочница "
 "сборки не может менять владельца файлов. Выполните от root: stplr setup"
 
-#: internal/buildns/buildns.go:111
+#: internal/buildns/buildns.go:134
 msgid ""
 "The build user's subordinate IDs are unavailable in this user namespace, so "
 "the build sandbox will use the IDs available here"
@@ -512,7 +512,7 @@ msgstr ""
 "пользовательском пространстве имён, поэтому песочница сборки будет "
 "использовать доступные в нём идентификаторы"
 
-#: internal/buildns/buildns.go:122
+#: internal/buildns/buildns.go:144
 msgid ""
 "Failed to map the build user's subordinate IDs (%s), so the build sandbox "
 "cannot change file ownership"
@@ -767,7 +767,8 @@ msgstr "🞮 Не удалось выполнить запрос — единс�
 msgid "Pulling %s..."
 msgstr "Вытягивание %s..."
 
-#: internal/shutils/handlers/sandbox.go:587
+#: internal/shutils/handlers/sandbox.go:99
+#: internal/shutils/handlers/sandbox.go:604
 msgid ""
 "Your subordinate IDs are unavailable in this user namespace, so the build "
 "sandbox cannot change file ownership. See https://stplr.dev/docs/guide#build-"
@@ -777,7 +778,7 @@ msgstr ""
 "пространстве имён, поэтому песочница сборки не может менять владельца "
 "файлов. Подробнее: https://stplr.dev/docs/guide#build-without-root"
 
-#: internal/shutils/handlers/sandbox.go:589
+#: internal/shutils/handlers/sandbox.go:606
 msgid ""
 "You have no subordinate ids, so the build sandbox can't change file "
 "ownership. See https://stplr.dev/docs/guide#build-without-root"
@@ -786,7 +787,7 @@ msgstr ""
 "менять владельца файлов. Подробнее: https://stplr.dev/docs/guide#build-"
 "without-root"
 
-#: internal/shutils/handlers/sandbox.go:593
+#: internal/shutils/handlers/sandbox.go:610
 msgid ""
 "Can't use newuidmap and newgidmap (%s), so the build sandbox can't change "
 "file ownership. See https://stplr.dev/docs/guide#build-without-root"
